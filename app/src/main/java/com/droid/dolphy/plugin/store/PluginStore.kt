@@ -36,7 +36,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
 
 
 data class StoreSource(
@@ -63,7 +62,7 @@ data class StorePlugin(
     val translatedDescription: String? = null,
 ) {
     val description: String
-        get() = if (Locale.getDefault().language.equals("ru", true) && descriptionRu.isNotBlank()) {
+        get() = if (PluginStoreRepository.isRussian() && descriptionRu.isNotBlank()) {
             descriptionRu
         } else {
             descriptionEn.ifBlank { descriptionRu }
@@ -100,6 +99,12 @@ object PluginStoreRepository {
     )
 
     private lateinit var appContext: Context
+
+    /**
+     * The app's in-app language preference, not the device/system locale. See
+     * [com.droid.dolphy.AppLocale.language].
+     */
+    fun isRussian(): Boolean = com.droid.dolphy.AppLocale.isRussian(appContext)
 
     private val _sources = MutableStateFlow(listOf(DEFAULT_SOURCE))
     val sources: StateFlow<List<StoreSource>> = _sources.asStateFlow()

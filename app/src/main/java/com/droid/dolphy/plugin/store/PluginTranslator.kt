@@ -14,7 +14,6 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 
@@ -65,8 +64,7 @@ object PluginTranslator {
 
     private fun prefs() = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun deviceLang(): String =
-        if (Locale.getDefault().language.equals("ru", ignoreCase = true)) "ru" else "en"
+    fun deviceLang(): String = com.droid.dolphy.AppLocale.language(appContext)
 
     fun cachedOnly(text: String, target: String = deviceLang()): String? {
         if (text.isBlank()) return null
