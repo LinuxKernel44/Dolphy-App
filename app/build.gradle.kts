@@ -2,6 +2,15 @@
 import java.util.jar.Manifest
 import java.util.jar.Attributes
 import java.util.jar.JarOutputStream
+import java.util.Properties
+import java.io.FileInputStream
+
+val releaseKeystoreProperties = Properties().apply {
+    val propsFile = rootProject.file("keystore.properties")
+    if (propsFile.exists()) {
+        load(FileInputStream(propsFile))
+    }
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -20,8 +29,8 @@ android {
         applicationId = "com.droid.dolphy"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "2.7"
+        versionCode = 28
+        versionName = "2.7.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -34,6 +43,17 @@ android {
 
     }
 
+
+    signingConfigs {
+        if (releaseKeystoreProperties.containsKey("storeFile")) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystoreProperties.getProperty("storeFile"))
+                storePassword = releaseKeystoreProperties.getProperty("storePassword")
+                keyAlias = releaseKeystoreProperties.getProperty("keyAlias")
+                keyPassword = releaseKeystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
 
     buildTypes {
         debug {
@@ -48,7 +68,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             isProfileable = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseKeystoreProperties.containsKey("storeFile")) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
