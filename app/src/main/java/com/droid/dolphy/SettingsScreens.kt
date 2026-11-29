@@ -10,6 +10,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -19,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -31,6 +33,7 @@ import androidx.navigation.compose.*
 import com.droid.dolphy.nfc.ui.*
 import com.droid.dolphy.plugin.ui.PluginSettingsSections
 import com.droid.dolphy.qr.*
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewModel, navController: NavController) {
@@ -242,7 +245,7 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                     val functionsMenuViewType by spamViewModel.functionsMenuViewType.collectAsState()
                     val functionsTileSize by spamViewModel.functionsTileSize.collectAsState()
                     val appStyleMode by spamViewModel.appStyleMode.collectAsState()
-                    val interfaceItems = 5 + 1 + 1 + (if (functionsMenuViewType == 1) 1 else 0) + (if (liquidGlassEnabled) 1 else 0)
+                    val interfaceItems = 5 + 1 + 1 + (if (functionsMenuViewType == 1) 1 else 0) + 1 + (if (liquidGlassEnabled) 1 else 0)
 
                     MaterialCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -577,7 +580,7 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                         }
                     }
 
-                    if (liquidGlassEnabled) {
+                    run {
                     val liquidGlassButtonsPref by spamViewModel.liquidGlassButtons.collectAsState()
                     val liquidGlassTopBarsPref by spamViewModel.liquidGlassTopBars.collectAsState()
                     val liquidGlassNavPref by spamViewModel.liquidGlassNav.collectAsState()
@@ -586,7 +589,10 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                     MaterialCard(
                         modifier = Modifier.fillMaxWidth(),
                         accentColor = accentColor,
-                        shape = getSegmentedShape(if (functionsMenuViewType == 1) 8 else 7, interfaceItems),
+                        shape = getSegmentedShape(
+                            if (liquidGlassEnabled) interfaceItems - 2 else interfaceItems - 1,
+                            interfaceItems,
+                        ),
                         contentPadding = 0.dp
                     ) {
                         Column {
@@ -696,6 +702,14 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                             }
                         }
                     }
+
+                    if (liquidGlassEnabled) {
+                        LiquidGlassAdvancedCard(
+                            spamViewModel = spamViewModel,
+                            accentColor = accentColor,
+                            shape = getSegmentedShape(interfaceItems - 1, interfaceItems),
+                        )
+                    }
                     }
                 }
             }
@@ -799,6 +813,350 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                 }
             }
         }
+        }
+    }
+}
+
+/**
+ * Settings > Interface > Liquid Glass > Advanced: performance (quality/resolution/refresh rate)
+ * and glass-tuning (roundness, blur, refraction, opacity, dispersion) sliders, plus a small
+ * live preview rendered with the real backdrop so changes are visible immediately.
+ */
+@Composable
+private fun LiquidGlassAdvancedCard(
+    spamViewModel: SpamViewModel,
+    accentColor: Color,
+    shape: RoundedCornerShape,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    MaterialCard(
+        modifier = Modifier.fillMaxWidth(),
+        accentColor = accentColor,
+        shape = shape,
+        contentPadding = 0.dp,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.settings_liquid_glass_advanced),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = accentColor,
+                )
+            }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = expanded,
+                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (!isLiquidGlassBlurSupported()) {
+                        Text(
+                            stringResource(R.string.settings_liquid_glass_unsupported_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    LiquidGlassPreviewRow(accentColor = accentColor)
+
+                    LiquidGlassPerformanceSection(spamViewModel, accentColor)
+
+                    LiquidGlassAppearanceSection(spamViewModel, accentColor)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassPreviewRow(accentColor: Color) {
+    val backdrop = LocalLiquidGlassBackdrop.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.settings_liquid_glass_preview).uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            accentColor.copy(alpha = 0.55f),
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f),
+                        )
+                    )
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (backdrop != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    DolphyIconButton(onClick = {}, liquidTint = Color.White) {
+                        Icon(Icons.Default.WaterDrop, contentDescription = null, tint = Color.Black)
+                    }
+                    DolphyIconButton(onClick = {}, liquidTint = accentColor) {
+                        Icon(Icons.Default.Bluetooth, contentDescription = null, tint = Color.Black)
+                    }
+                    DolphyIconButton(onClick = {}, liquidTint = Color.White) {
+                        Icon(Icons.Default.Settings, contentDescription = null, tint = Color.Black)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassPerformanceSection(spamViewModel: SpamViewModel, accentColor: Color) {
+    val effectsQuality by spamViewModel.liquidGlassEffectsQuality.collectAsState()
+    val effectsResolution by spamViewModel.liquidGlassEffectsResolution.collectAsState()
+    val refreshRate by spamViewModel.liquidGlassRefreshRate.collectAsState()
+
+    val qualityLabel = when {
+        effectsQuality < 0.3f -> stringResource(R.string.settings_liquid_glass_quality_low)
+        effectsQuality < 0.65f -> stringResource(R.string.settings_liquid_glass_quality_medium)
+        effectsQuality < 0.95f -> stringResource(R.string.settings_liquid_glass_quality_high)
+        else -> stringResource(R.string.settings_liquid_glass_quality_max)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(R.string.settings_liquid_glass_performance),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            stringResource(R.string.settings_liquid_glass_performance_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.settings_liquid_glass_effects_quality),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(qualityLabel, style = MaterialTheme.typography.bodyMedium, color = accentColor, fontWeight = FontWeight.Bold)
+            }
+            DolphySlider(
+                value = effectsQuality,
+                onValueChange = { spamViewModel.setLiquidGlassEffectsQuality(it) },
+                valueRange = 0f..1f,
+                steps = 3,
+                colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor),
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.settings_liquid_glass_effects_resolution),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text("${(effectsResolution * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium, color = accentColor, fontWeight = FontWeight.Bold)
+            }
+            DolphySlider(
+                value = effectsResolution,
+                onValueChange = { spamViewModel.setLiquidGlassEffectsResolution(it) },
+                valueRange = 0.5f..1.5f,
+                steps = 9,
+                colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor),
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.settings_liquid_glass_refresh_rate), style = MaterialTheme.typography.bodyMedium)
+            val refreshOptions = listOf(
+                "auto" to stringResource(R.string.settings_liquid_glass_refresh_auto),
+                "max" to stringResource(R.string.settings_liquid_glass_refresh_max),
+                "60" to "60",
+                "90" to "90",
+                "120" to "120",
+                "144" to "144",
+                "165" to "165",
+            )
+            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(refreshOptions) { (value, label) ->
+                    val selected = refreshRate == value
+                    FilterChip(
+                        selected = selected,
+                        onClick = { spamViewModel.setLiquidGlassRefreshRate(value) },
+                        label = { Text(label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = accentColor.copy(alpha = 0.22f),
+                            selectedLabelColor = accentColor,
+                        ),
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.settings_liquid_glass_refresh_rate_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        OutlinedButton(onClick = { spamViewModel.resetLiquidGlassPerformance() }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_liquid_glass_reset_performance))
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassAppearanceSection(spamViewModel: SpamViewModel, accentColor: Color) {
+    val roundness by spamViewModel.liquidGlassRoundness.collectAsState()
+    val buttonRoundness by spamViewModel.liquidGlassButtonRoundness.collectAsState()
+    val dropletLook by spamViewModel.liquidGlassDropletLook.collectAsState()
+    val blur by spamViewModel.liquidGlassBlur.collectAsState()
+    val refractionHeight by spamViewModel.liquidGlassRefractionHeight.collectAsState()
+    val refractionStrength by spamViewModel.liquidGlassRefractionStrength.collectAsState()
+    val surfaceOpacity by spamViewModel.liquidGlassSurfaceOpacity.collectAsState()
+    val chromaticDispersion by spamViewModel.liquidGlassChromaticDispersion.collectAsState()
+
+    @Composable
+    fun IntSliderRow(
+        label: String,
+        summary: String?,
+        value: Int,
+        onChange: (Int) -> Unit,
+        range: ClosedFloatingPointRange<Float> = 0f..100f,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text("$value", style = MaterialTheme.typography.bodyMedium, color = accentColor, fontWeight = FontWeight.Bold)
+            }
+            DolphySlider(
+                value = value.toFloat(),
+                onValueChange = { onChange(it.roundToInt()) },
+                valueRange = range,
+                colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor),
+            )
+            if (summary != null) {
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+
+    @Composable
+    fun DpSliderRow(
+        label: String,
+        value: Float,
+        onChange: (Float) -> Unit,
+        range: ClosedFloatingPointRange<Float>,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(String.format(java.util.Locale.ROOT, "%.1f", value), style = MaterialTheme.typography.bodyMedium, color = accentColor, fontWeight = FontWeight.Bold)
+            }
+            DolphySlider(
+                value = value,
+                onValueChange = onChange,
+                valueRange = range,
+                colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor),
+            )
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(R.string.settings_liquid_glass_appearance),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+        )
+
+        IntSliderRow(
+            label = stringResource(R.string.settings_liquid_glass_roundness),
+            summary = stringResource(R.string.settings_liquid_glass_roundness_summary),
+            value = roundness,
+            onChange = { spamViewModel.setLiquidGlassRoundness(it) },
+        )
+        IntSliderRow(
+            label = stringResource(R.string.settings_liquid_glass_button_roundness),
+            summary = stringResource(R.string.settings_liquid_glass_button_roundness_summary),
+            value = buttonRoundness,
+            onChange = { spamViewModel.setLiquidGlassButtonRoundness(it) },
+        )
+        IntSliderRow(
+            label = stringResource(R.string.settings_liquid_glass_droplet_look),
+            summary = stringResource(R.string.settings_liquid_glass_droplet_look_summary),
+            value = dropletLook,
+            onChange = { spamViewModel.setLiquidGlassDropletLook(it) },
+        )
+        DpSliderRow(
+            label = stringResource(R.string.settings_liquid_glass_blur),
+            value = blur,
+            onChange = { spamViewModel.setLiquidGlassBlur(it) },
+            range = 0f..8f,
+        )
+        DpSliderRow(
+            label = stringResource(R.string.settings_liquid_glass_refraction_height),
+            value = refractionHeight,
+            onChange = { spamViewModel.setLiquidGlassRefractionHeight(it) },
+            range = 0f..30f,
+        )
+        DpSliderRow(
+            label = stringResource(R.string.settings_liquid_glass_refraction_strength),
+            value = refractionStrength,
+            onChange = { spamViewModel.setLiquidGlassRefractionStrength(it) },
+            range = 0f..60f,
+        )
+        DpSliderRow(
+            label = stringResource(R.string.settings_liquid_glass_surface_opacity),
+            value = surfaceOpacity,
+            onChange = { spamViewModel.setLiquidGlassSurfaceOpacity(it) },
+            range = 0f..1f,
+        )
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_liquid_glass_chromatic_dispersion), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.settings_liquid_glass_chromatic_dispersion_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            DolphySwitch(
+                checked = chromaticDispersion,
+                onCheckedChange = { spamViewModel.setLiquidGlassChromaticDispersion(it) },
+            )
+        }
+
+        OutlinedButton(onClick = { spamViewModel.resetLiquidGlassAppearance() }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_liquid_glass_reset_appearance))
         }
     }
 }

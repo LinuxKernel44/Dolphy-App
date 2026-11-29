@@ -117,7 +117,7 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
     val flipperFontScale: StateFlow<Float> = _flipperFontScale
     private val _uiScale = MutableStateFlow(prefs.getFloat("ui_scale", 0.9f).coerceIn(0.8f, 1.2f))
     val uiScale: StateFlow<Float> = _uiScale
-    private val _liquidGlassEnabled = MutableStateFlow(false)
+    private val _liquidGlassEnabled = MutableStateFlow(prefs.getBoolean("liquid_glass_enabled", false))
     val liquidGlassEnabled: StateFlow<Boolean> = _liquidGlassEnabled
     private val _liquidGlassButtons = MutableStateFlow(prefs.getBoolean("liquid_glass_buttons", true))
     val liquidGlassButtons: StateFlow<Boolean> = _liquidGlassButtons
@@ -125,6 +125,54 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
     val liquidGlassTopBars: StateFlow<Boolean> = _liquidGlassTopBars
     private val _liquidGlassNav = MutableStateFlow(prefs.getBoolean("liquid_glass_nav", true))
     val liquidGlassNav: StateFlow<Boolean> = _liquidGlassNav
+
+    // Liquid Glass — Performance (Settings > Interface > Liquid Glass > Advanced)
+    private val _liquidGlassEffectsQuality = MutableStateFlow(
+        prefs.getFloat("liquid_glass_effects_quality", 1f).coerceIn(0f, 1f)
+    )
+    val liquidGlassEffectsQuality: StateFlow<Float> = _liquidGlassEffectsQuality
+    private val _liquidGlassEffectsResolution = MutableStateFlow(
+        prefs.getFloat("liquid_glass_effects_resolution", 1f).coerceIn(0.5f, 1.5f)
+    )
+    val liquidGlassEffectsResolution: StateFlow<Float> = _liquidGlassEffectsResolution
+    private val _liquidGlassRefreshRate = MutableStateFlow(
+        prefs.getString("liquid_glass_refresh_rate", "auto") ?: "auto"
+    )
+    val liquidGlassRefreshRate: StateFlow<String> = _liquidGlassRefreshRate
+
+    // Liquid Glass — appearance tuning
+    private val _liquidGlassRoundness = MutableStateFlow(
+        prefs.getInt("liquid_glass_roundness", 70).coerceIn(0, 100)
+    )
+    val liquidGlassRoundness: StateFlow<Int> = _liquidGlassRoundness
+    private val _liquidGlassButtonRoundness = MutableStateFlow(
+        prefs.getInt("liquid_glass_button_roundness", 100).coerceIn(0, 100)
+    )
+    val liquidGlassButtonRoundness: StateFlow<Int> = _liquidGlassButtonRoundness
+    private val _liquidGlassDropletLook = MutableStateFlow(
+        prefs.getInt("liquid_glass_droplet_look", 60).coerceIn(0, 100)
+    )
+    val liquidGlassDropletLook: StateFlow<Int> = _liquidGlassDropletLook
+    private val _liquidGlassBlur = MutableStateFlow(
+        prefs.getFloat("liquid_glass_blur", 2f).coerceIn(0f, 8f)
+    )
+    val liquidGlassBlur: StateFlow<Float> = _liquidGlassBlur
+    private val _liquidGlassRefractionHeight = MutableStateFlow(
+        prefs.getFloat("liquid_glass_refraction_height", 12f).coerceIn(0f, 30f)
+    )
+    val liquidGlassRefractionHeight: StateFlow<Float> = _liquidGlassRefractionHeight
+    private val _liquidGlassRefractionStrength = MutableStateFlow(
+        prefs.getFloat("liquid_glass_refraction_strength", 24f).coerceIn(0f, 60f)
+    )
+    val liquidGlassRefractionStrength: StateFlow<Float> = _liquidGlassRefractionStrength
+    private val _liquidGlassSurfaceOpacity = MutableStateFlow(
+        prefs.getFloat("liquid_glass_surface_opacity", 0.75f).coerceIn(0f, 1f)
+    )
+    val liquidGlassSurfaceOpacity: StateFlow<Float> = _liquidGlassSurfaceOpacity
+    private val _liquidGlassChromaticDispersion = MutableStateFlow(
+        prefs.getBoolean("liquid_glass_chromatic_dispersion", false)
+    )
+    val liquidGlassChromaticDispersion: StateFlow<Boolean> = _liquidGlassChromaticDispersion
 
     val glassNavEnabled: StateFlow<Boolean> = _liquidGlassEnabled
     private val _animatedBackgroundEnabled = MutableStateFlow(prefs.getBoolean("animated_background_enabled", false))
@@ -321,8 +369,8 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
     }
 
     fun setLiquidGlassEnabled(enabled: Boolean) {
-        prefs.edit { putBoolean("liquid_glass_enabled", false) }
-        _liquidGlassEnabled.value = false
+        prefs.edit { putBoolean("liquid_glass_enabled", enabled) }
+        _liquidGlassEnabled.value = enabled
     }
 
     fun setLiquidGlassButtons(enabled: Boolean) {
@@ -341,6 +389,87 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
     }
 
     fun setGlassNavEnabled(enabled: Boolean) = setLiquidGlassEnabled(enabled)
+
+    fun setLiquidGlassEffectsQuality(quality: Float) {
+        val clamped = quality.coerceIn(0f, 1f)
+        prefs.edit { putFloat("liquid_glass_effects_quality", clamped) }
+        _liquidGlassEffectsQuality.value = clamped
+    }
+
+    fun setLiquidGlassEffectsResolution(resolution: Float) {
+        val clamped = resolution.coerceIn(0.5f, 1.5f)
+        prefs.edit { putFloat("liquid_glass_effects_resolution", clamped) }
+        _liquidGlassEffectsResolution.value = clamped
+    }
+
+    fun setLiquidGlassRefreshRate(mode: String) {
+        prefs.edit { putString("liquid_glass_refresh_rate", mode) }
+        _liquidGlassRefreshRate.value = mode
+    }
+
+    fun resetLiquidGlassPerformance() {
+        setLiquidGlassEffectsQuality(1f)
+        setLiquidGlassEffectsResolution(1f)
+        setLiquidGlassRefreshRate("auto")
+    }
+
+    fun setLiquidGlassRoundness(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        prefs.edit { putInt("liquid_glass_roundness", clamped) }
+        _liquidGlassRoundness.value = clamped
+    }
+
+    fun setLiquidGlassButtonRoundness(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        prefs.edit { putInt("liquid_glass_button_roundness", clamped) }
+        _liquidGlassButtonRoundness.value = clamped
+    }
+
+    fun setLiquidGlassDropletLook(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        prefs.edit { putInt("liquid_glass_droplet_look", clamped) }
+        _liquidGlassDropletLook.value = clamped
+    }
+
+    fun setLiquidGlassBlur(value: Float) {
+        val clamped = value.coerceIn(0f, 8f)
+        prefs.edit { putFloat("liquid_glass_blur", clamped) }
+        _liquidGlassBlur.value = clamped
+    }
+
+    fun setLiquidGlassRefractionHeight(value: Float) {
+        val clamped = value.coerceIn(0f, 30f)
+        prefs.edit { putFloat("liquid_glass_refraction_height", clamped) }
+        _liquidGlassRefractionHeight.value = clamped
+    }
+
+    fun setLiquidGlassRefractionStrength(value: Float) {
+        val clamped = value.coerceIn(0f, 60f)
+        prefs.edit { putFloat("liquid_glass_refraction_strength", clamped) }
+        _liquidGlassRefractionStrength.value = clamped
+    }
+
+    fun setLiquidGlassSurfaceOpacity(value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        prefs.edit { putFloat("liquid_glass_surface_opacity", clamped) }
+        _liquidGlassSurfaceOpacity.value = clamped
+    }
+
+    fun setLiquidGlassChromaticDispersion(enabled: Boolean) {
+        prefs.edit { putBoolean("liquid_glass_chromatic_dispersion", enabled) }
+        _liquidGlassChromaticDispersion.value = enabled
+    }
+
+    fun resetLiquidGlassAppearance() {
+        setLiquidGlassRoundness(70)
+        setLiquidGlassButtonRoundness(100)
+        setLiquidGlassDropletLook(60)
+        setLiquidGlassBlur(2f)
+        setLiquidGlassRefractionHeight(12f)
+        setLiquidGlassRefractionStrength(24f)
+        setLiquidGlassSurfaceOpacity(0.75f)
+        setLiquidGlassChromaticDispersion(false)
+    }
 
     fun setAnimatedBackgroundEnabled(enabled: Boolean) {
         prefs.edit { putBoolean("animated_background_enabled", enabled) }

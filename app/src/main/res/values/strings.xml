@@ -1033,10 +1033,40 @@
     <string name="wifi_print_cancel">Cancel</string>
     <string name="settings_ui_scale">Interface scale</string>
     <string name="settings_liquid_glass">Liquid Glass</string>
-    <string name="settings_liquid_glass_summary">Glass navigation bar (LiquidBottomTabs)</string>
+    <string name="settings_liquid_glass_summary">Real-time blur and refraction on buttons, top bars and the navigation bar</string>
     <string name="settings_liquid_glass_buttons">Buttons</string>
     <string name="settings_liquid_glass_topbars">Top bars</string>
     <string name="settings_liquid_glass_nav">Navigation</string>
+    <string name="settings_liquid_glass_unsupported_note">Blur needs Android 12 or later; refraction needs Android 13 or later. On older Android versions, glass surfaces show as a flat tint.</string>
+    <string name="settings_liquid_glass_advanced">Advanced</string>
+    <string name="settings_liquid_glass_preview">Preview</string>
+    <string name="settings_liquid_glass_performance">Performance</string>
+    <string name="settings_liquid_glass_performance_summary">Lower these if the app feels less smooth; raise them for the richest glass. Applied live.</string>
+    <string name="settings_liquid_glass_effects_quality">Effects quality</string>
+    <string name="settings_liquid_glass_quality_low">Low</string>
+    <string name="settings_liquid_glass_quality_medium">Medium</string>
+    <string name="settings_liquid_glass_quality_high">High</string>
+    <string name="settings_liquid_glass_quality_max">Maximum</string>
+    <string name="settings_liquid_glass_effects_resolution">Effects resolution</string>
+    <string name="settings_liquid_glass_refresh_rate">Refresh rate</string>
+    <string name="settings_liquid_glass_refresh_rate_note">Auto lets the system decide. A fixed value asks for it; some phones may still override it.</string>
+    <string name="settings_liquid_glass_refresh_auto">Auto</string>
+    <string name="settings_liquid_glass_refresh_max">Max</string>
+    <string name="settings_liquid_glass_reset_performance">Reset performance</string>
+    <string name="settings_liquid_glass_appearance">Glass tuning</string>
+    <string name="settings_liquid_glass_roundness">Roundness</string>
+    <string name="settings_liquid_glass_roundness_summary">Corner roundness of the navigation bar, sheets and cards. 50 = the default look.</string>
+    <string name="settings_liquid_glass_button_roundness">Button roundness</string>
+    <string name="settings_liquid_glass_button_roundness_summary">Corner roundness of buttons and tabs only. 100 = a full capsule.</string>
+    <string name="settings_liquid_glass_droplet_look">Droplet look</string>
+    <string name="settings_liquid_glass_droplet_look_summary">Makes glass surfaces clearer, rounder and more refractive, like a drop of water. 0 = a flat tint only.</string>
+    <string name="settings_liquid_glass_blur">Blur</string>
+    <string name="settings_liquid_glass_refraction_height">Refraction height</string>
+    <string name="settings_liquid_glass_refraction_strength">Refraction strength</string>
+    <string name="settings_liquid_glass_surface_opacity">Surface opacity</string>
+    <string name="settings_liquid_glass_chromatic_dispersion">Chromatic dispersion</string>
+    <string name="settings_liquid_glass_chromatic_dispersion_summary">Splits refracted colors slightly apart, like light through real glass</string>
+    <string name="settings_liquid_glass_reset_appearance">Reset glass</string>
     <string name="settings_plugins">Plugins</string>
     <string name="settings_plugins_summary">Manage and install plugins</string>
     <string name="settings_general">General</string>

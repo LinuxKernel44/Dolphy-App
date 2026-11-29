@@ -241,6 +241,38 @@ class MainActivity : FragmentActivity() {
         super.attachBaseContext(AppLocale.wrap(newBase))
     }
 
+    /** Settings > Interface > Liquid Glass > Advanced > Refresh rate. */
+    private fun applyPreferredRefreshRate(mode: String) {
+        val supportedRates: List<Float> = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display?.supportedModes?.map { it.refreshRate }.orEmpty()
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay?.supportedRefreshRates?.toList().orEmpty()
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+
+        val target = when (mode) {
+            "auto" -> 0f
+            "max" -> supportedRates.maxOrNull() ?: 0f
+            else -> {
+                val requested = mode.toFloatOrNull() ?: return
+                // Ask for the closest rate the display actually supports, so e.g. a 90Hz-only
+                // phone doesn't silently ignore a "120" request; falls back to the raw value
+                // when nothing is reported (some OEMs don't populate supportedRefreshRates).
+                supportedRates.minByOrNull { kotlin.math.abs(it - requested) } ?: requested
+            }
+        }
+
+        try {
+            window.attributes = window.attributes.apply { preferredRefreshRate = target }
+        } catch (e: Exception) {
+            // Some OEM skins throw on unusual preferredRefreshRate values; never crash for this.
+        }
+    }
+
     override fun onDestroy() {
         PluginManager.dispatchEvent("activity_destroy", this)
         PluginRuntimeAccess.detach(this)
@@ -291,6 +323,11 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
+            val liquidGlassRefreshRateMode by spamViewModel.liquidGlassRefreshRate.collectAsState()
+            LaunchedEffect(liquidGlassRefreshRateMode) {
+                applyPreferredRefreshRate(liquidGlassRefreshRateMode)
+            }
+
             val quickStartup by spamViewModel.quickStartupEnabled.collectAsState()
             var showSplash by remember { mutableStateOf(!quickStartup) }
             val isDarkTheme by spamViewModel.isDarkTheme.collectAsState()
@@ -459,10 +496,45 @@ fun MainScaffold(
     val animatedBackgroundEnabled by spamViewModel.animatedBackgroundEnabled.collectAsState()
     val performanceModeEnabled by spamViewModel.performanceModeEnabled.collectAsState()
     val expressiveEnabled by spamViewModel.expressiveEnabled.collectAsState()
-    val liquidGlassEnabled = false
-    val liquidGlassButtons = false
-    val liquidGlassTopBars = false
-    val liquidGlassNav = false
+    val liquidGlassEnabled by spamViewModel.liquidGlassEnabled.collectAsState()
+    val liquidGlassButtons by spamViewModel.liquidGlassButtons.collectAsState()
+    val liquidGlassTopBars by spamViewModel.liquidGlassTopBars.collectAsState()
+    val liquidGlassNav by spamViewModel.liquidGlassNav.collectAsState()
+    val liquidGlassEffectsQuality by spamViewModel.liquidGlassEffectsQuality.collectAsState()
+    val liquidGlassEffectsResolution by spamViewModel.liquidGlassEffectsResolution.collectAsState()
+    val liquidGlassRoundness by spamViewModel.liquidGlassRoundness.collectAsState()
+    val liquidGlassButtonRoundness by spamViewModel.liquidGlassButtonRoundness.collectAsState()
+    val liquidGlassDropletLook by spamViewModel.liquidGlassDropletLook.collectAsState()
+    val liquidGlassBlur by spamViewModel.liquidGlassBlur.collectAsState()
+    val liquidGlassRefractionHeight by spamViewModel.liquidGlassRefractionHeight.collectAsState()
+    val liquidGlassRefractionStrength by spamViewModel.liquidGlassRefractionStrength.collectAsState()
+    val liquidGlassSurfaceOpacity by spamViewModel.liquidGlassSurfaceOpacity.collectAsState()
+    val liquidGlassChromaticDispersion by spamViewModel.liquidGlassChromaticDispersion.collectAsState()
+    val liquidGlassStyle = remember(
+        liquidGlassEffectsQuality,
+        liquidGlassEffectsResolution,
+        liquidGlassRoundness,
+        liquidGlassButtonRoundness,
+        liquidGlassDropletLook,
+        liquidGlassBlur,
+        liquidGlassRefractionHeight,
+        liquidGlassRefractionStrength,
+        liquidGlassSurfaceOpacity,
+        liquidGlassChromaticDispersion,
+    ) {
+        LiquidGlassStyle(
+            effectsQuality = liquidGlassEffectsQuality,
+            effectsResolution = liquidGlassEffectsResolution,
+            roundness = liquidGlassRoundness,
+            buttonRoundness = liquidGlassButtonRoundness,
+            dropletLook = liquidGlassDropletLook,
+            blurDp = liquidGlassBlur,
+            refractionHeightDp = liquidGlassRefractionHeight,
+            refractionStrengthDp = liquidGlassRefractionStrength,
+            surfaceOpacity = liquidGlassSurfaceOpacity,
+            chromaticDispersion = liquidGlassChromaticDispersion,
+        )
+    }
     val fabDestinationRoute by spamViewModel.fabDestinationRoute.collectAsState()
     val fabEnabled by spamViewModel.fabEnabled.collectAsState()
     val functionDestinations = functionDestinationSections().flatMap { it.second }
@@ -536,9 +608,18 @@ fun MainScaffold(
     val showBottomBar = appStyleMode != 1 && !keyboardVisible
     val bottomBarSpace = with(scaffoldDensity) { bottomBarHeight.toDp() }
 
-    val controlsBackdrop = remember(liquidGlassEnabled) {
+    // Buttons, title pills etc. are scattered throughout the screens that `contentBackdrop`
+    // itself captures (almost every screen in the NavHost draws at least one of them). Letting
+    // them show that same captured layer through themselves is a circular capture - the layer
+    // would need to contain a replay of itself - which crashes HWUI with a RenderNode stack
+    // overflow. They get an empty backdrop instead: still a real glass surface (vibrancy, tint,
+    // capsule shape, shimmer highlight), just without background blur-through.
+    val controlsBackdrop: Backdrop? =
         if (liquidGlassEnabled) com.kyant.backdrop.backdrops.emptyBackdrop() else null
-    }
+
+    // The bottom navigation bar is drawn as a sibling *after* the captured content (not inside
+    // it), so it can safely show the real `contentBackdrop` through itself without that cycle.
+    val navBackdrop: Backdrop? = if (liquidGlassEnabled) contentBackdrop else null
 
     CompositionLocalProvider(
         LocalLiquidGlassEnabled provides liquidGlassEnabled,
@@ -546,7 +627,8 @@ fun MainScaffold(
         LocalLiquidGlassTopBars provides liquidGlassTopBars,
         LocalLiquidGlassNav provides liquidGlassNav,
         LocalLiquidGlassBackdrop provides controlsBackdrop,
-        LocalLiquidGlassContentBackdrop provides null,
+        LocalLiquidGlassContentBackdrop provides navBackdrop,
+        LocalLiquidGlassStyle provides liquidGlassStyle,
         LocalSectionTopBarScrollBehavior provides null,
     ) {
     Box(
@@ -558,6 +640,9 @@ fun MainScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
+                .then(
+                    if (liquidGlassEnabled) Modifier.layerBackdrop(contentBackdrop) else Modifier
+                )
         ) {
         if (animatedBackgroundEnabled && !performanceModeEnabled) {
             MatrixIconField(
@@ -1121,6 +1206,23 @@ private fun DolphyUnifiedBottomBar(
     onFabClick: () -> Unit,
     fabEnabled: Boolean = true,
 ) {
+    // The nav bar sits outside the captured content (see MainScaffold), so it uses the real,
+    // blur-through backdrop rather than LocalLiquidGlassBackdrop (which in-content buttons use
+    // and which is intentionally empty to avoid a circular capture).
+    val liquidBackdrop = LocalLiquidGlassContentBackdrop.current
+    if (isLiquidGlassNavChrome() && liquidBackdrop != null) {
+        LiquidGlassBottomNavigation(
+            backdrop = liquidBackdrop,
+            bluetoothSelected = bluetoothSelected,
+            otherSelected = modulesSelected,
+            settingsSelected = settingsSelected,
+            onBluetoothClick = onBluetoothClick,
+            onOtherClick = onModulesClick,
+            onSettingsClick = onSettingsClick,
+        )
+        return
+    }
+
     val items = listOf(
         DolphyNavigationItem(stringResource(R.string.nav_bluetooth), Icons.Default.Bluetooth, bluetoothSelected, onBluetoothClick),
         DolphyNavigationItem(stringResource(R.string.nav_modules), Icons.Default.Extension, modulesSelected, onModulesClick),

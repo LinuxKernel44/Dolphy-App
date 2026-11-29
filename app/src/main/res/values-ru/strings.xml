@@ -1035,10 +1035,40 @@
     <string name="wifi_print_cancel">Отмена</string>
     <string name="settings_ui_scale">Масштаб интерфейса</string>
     <string name="settings_liquid_glass">Liquid Glass</string>
-    <string name="settings_liquid_glass_summary">Стеклянная панель навигации (LiquidBottomTabs)</string>
+    <string name="settings_liquid_glass_summary">Размытие и преломление в реальном времени на кнопках, верхних панелях и панели навигации</string>
     <string name="settings_liquid_glass_buttons">Кнопки</string>
     <string name="settings_liquid_glass_topbars">Топбары</string>
     <string name="settings_liquid_glass_nav">Навигация</string>
+    <string name="settings_liquid_glass_unsupported_note">Размытие требует Android 12 или новее; преломление — Android 13 или новее. На более старых версиях Android стеклянные поверхности показываются как плоская заливка.</string>
+    <string name="settings_liquid_glass_advanced">Дополнительно</string>
+    <string name="settings_liquid_glass_preview">Предпросмотр</string>
+    <string name="settings_liquid_glass_performance">Производительность</string>
+    <string name="settings_liquid_glass_performance_summary">Уменьшите эти значения, если приложение работает менее плавно; увеличьте для самого насыщенного стекла. Применяется сразу.</string>
+    <string name="settings_liquid_glass_effects_quality">Качество эффектов</string>
+    <string name="settings_liquid_glass_quality_low">Низкое</string>
+    <string name="settings_liquid_glass_quality_medium">Среднее</string>
+    <string name="settings_liquid_glass_quality_high">Высокое</string>
+    <string name="settings_liquid_glass_quality_max">Максимальное</string>
+    <string name="settings_liquid_glass_effects_resolution">Разрешение эффектов</string>
+    <string name="settings_liquid_glass_refresh_rate">Частота обновления</string>
+    <string name="settings_liquid_glass_refresh_rate_note">«Авто» позволяет системе решать самой. Фиксированное значение запрашивает его у системы; некоторые телефоны всё равно могут его переопределить.</string>
+    <string name="settings_liquid_glass_refresh_auto">Авто</string>
+    <string name="settings_liquid_glass_refresh_max">Макс.</string>
+    <string name="settings_liquid_glass_reset_performance">Сбросить производительность</string>
+    <string name="settings_liquid_glass_appearance">Настройка стекла</string>
+    <string name="settings_liquid_glass_roundness">Скругление</string>
+    <string name="settings_liquid_glass_roundness_summary">Скругление углов панели навигации, шторок и карточек. 50 = вид по умолчанию.</string>
+    <string name="settings_liquid_glass_button_roundness">Скругление кнопок</string>
+    <string name="settings_liquid_glass_button_roundness_summary">Скругление углов только у кнопок и вкладок. 100 = полная капсула.</string>
+    <string name="settings_liquid_glass_droplet_look">Эффект капли</string>
+    <string name="settings_liquid_glass_droplet_look_summary">Делает стеклянные поверхности более чёткими, округлыми и преломляющими, как капля воды. 0 = просто плоская заливка.</string>
+    <string name="settings_liquid_glass_blur">Размытие</string>
+    <string name="settings_liquid_glass_refraction_height">Высота преломления</string>
+    <string name="settings_liquid_glass_refraction_strength">Сила преломления</string>
+    <string name="settings_liquid_glass_surface_opacity">Непрозрачность поверхности</string>
+    <string name="settings_liquid_glass_chromatic_dispersion">Хроматическая дисперсия</string>
+    <string name="settings_liquid_glass_chromatic_dispersion_summary">Слегка разделяет цветовые каналы преломления, как свет в настоящем стекле</string>
+    <string name="settings_liquid_glass_reset_appearance">Сбросить стекло</string>
     <string name="settings_plugins">Плагины</string>
     <string name="settings_plugins_summary">Управление и установка плагинами</string>
     <string name="settings_general">Общие</string>
