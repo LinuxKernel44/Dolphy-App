@@ -17,7 +17,7 @@ object AppLocale {
      */
     fun language(context: Context): String {
         val prefs = context.getSharedPreferences("DolphyPrefs", Context.MODE_PRIVATE)
-        return if (prefs.getString("app_language", "ru") == "en") "en" else "ru"
+        return if (prefs.getString("app_language", "en") == "ru") "ru" else "en"
     }
 
     fun isRussian(context: Context): Boolean = language(context) == "ru"
