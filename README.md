@@ -4,7 +4,15 @@ Dolphy is an Android toolbox for infrared remotes, Bluetooth and BLE, NFC tags, 
 
 Requires Android 8.0 or later. The interface is available in English and Russian. Hardware support and Android permissions determine which tools are available on a particular phone.
 
-[Release channel on Telegram](https://t.me/Dolphy_app_official) · [Plugin documentation](docs/plugins.html) · [Plugin examples](plugin-examples)
+[Release channel on Telegram](https://t.me/Dolphy_app_official) · [Plugin documentation](docs/plugins.html) · [Plugin examples](plugin-examples) · [Legal disclaimer](LEGAL.md)
+
+> **Use on your own devices/networks, or with explicit authorization, only.**
+> Several tools in this app (BLE advertising/spam, Bond Spam, Bluetooth
+> stress tests, IR Jammer/IR Storm, NFC emulation, network discovery) can
+> interact with or disrupt third-party devices and networks. The software is
+> provided with no warranty and no liability for misuse; you alone are
+> responsible for complying with the law in your jurisdiction. Read the full
+> [legal disclaimer](LEGAL.md) before use.
 
 ## Tools
 
@@ -138,6 +146,6 @@ The existing release configuration uses the Gradle debug signing key. Release si
 
 ## License and credits
 
-Dolphy is licensed under [GNU GPL v3](LICENSE). Bundled collections and third-party components retain their own licenses and notices; see, for example, the [Flipper-IRDB license](app/src/main/assets/Flipper-IRDB-main/LICENSE). The project includes upstream code, libraries, and assets rather than being written entirely from scratch.
+Dolphy is licensed under [GNU GPL v3](LICENSE) and provided with **no warranty**; see the [legal disclaimer](LEGAL.md) for intended use, liability, and third-party trademark notices. Bundled collections and third-party components retain their own licenses and notices; see, for example, the [Flipper-IRDB license](app/src/main/assets/Flipper-IRDB-main/LICENSE). The project includes upstream code, libraries, and assets rather than being written entirely from scratch.
 
 Thanks to ZalexDev, ars3nb, Astrocodee, and the authors of the upstream Bluetooth tools, Flipper firmware, Flipper-IRDB, and the libraries used by the app.
