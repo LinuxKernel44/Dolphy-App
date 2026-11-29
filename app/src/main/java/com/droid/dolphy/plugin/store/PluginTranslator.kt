@@ -125,9 +125,15 @@ object PluginTranslator {
                 "?q=${encode(chunk)}&langpair=Autodetect|${encode(target)}"
             val obj = JSONObject(httpGet(url))
             val translated = obj.optJSONObject("responseData")?.optString("translatedText").orEmpty()
+            // MyMemory's "Autodetect" source language can misfire on short strings (e.g. a two-word
+            // plugin name) and echo the input back unchanged while still reporting success. Treat
+            // that as a failure so the caller falls back to translateViaGoogle instead of silently
+            // keeping the untranslated (e.g. Cyrillic) text.
+            val unchanged = translated.trim().equals(chunk.trim(), ignoreCase = true) && hasNonLatinLetters(chunk)
             val ok = obj.optInt("responseStatus", -1) in 200..299 &&
                 translated.isNotBlank() &&
-                !translated.startsWith("MYMEMORY WARNING")
+                !translated.startsWith("MYMEMORY WARNING") &&
+                !unchanged
             parts.add(if (ok) translated else null)
         }
         if (parts.any { it == null }) return null
@@ -162,6 +168,8 @@ object PluginTranslator {
         if (cur.isNotEmpty()) out.add(cur.toString())
         return out
     }
+
+    private fun hasNonLatinLetters(text: String): Boolean = text.any { it.isLetter() && it.code > 0x24F }
 
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
